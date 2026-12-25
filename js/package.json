@@ -1,0 +1,8 @@
+{
+  "name": "year-progress-bar-js",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "test": "node --test"
+  }
+}

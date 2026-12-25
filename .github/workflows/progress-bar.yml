@@ -1,0 +1,68 @@
+name: Update year progress bars
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: csharp
+            context: csharp
+          - language: js
+            context: js
+          - language: python
+            context: python
+          - language: go
+            context: go
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: docker/setup-buildx-action@v3
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          load: true
+          tags: year-progress-bar:${{ matrix.language }}
+          cache-from: type=gha,scope=${{ matrix.language }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.language }}
+      - name: Update README
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" \
+            -v "${{ github.workspace }}:/workspace" \
+            -w /workspace \
+            "year-progress-bar:${{ matrix.language }}"
+      - name: Commit and push changes
+        env:
+          LANGUAGE: ${{ matrix.language }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3 4 5; do
+            git add "${LANGUAGE}/README.md"
+            if git diff --cached --quiet; then
+              exit 0
+            fi
+            git commit -m "chore: update ${LANGUAGE} year progress"
+            git pull --rebase origin "${GITHUB_REF_NAME}" || {
+              git rebase --abort
+              git reset --soft HEAD~1
+              sleep "$((attempt * 2))"
+              continue
+            }
+            git push origin "HEAD:${GITHUB_REF_NAME}" && exit 0
+            git reset --soft HEAD~1
+            sleep "$((attempt * 2))"
+          done
+          echo "Could not push ${LANGUAGE} README after retries" >&2
+          exit 1

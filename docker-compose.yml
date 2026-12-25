@@ -1,0 +1,25 @@
+services:
+  csharp:
+    build:
+      context: ./csharp
+    working_dir: /workspace
+    volumes:
+      - .:/workspace
+  js:
+    build:
+      context: ./js
+    working_dir: /workspace
+    volumes:
+      - .:/workspace
+  python:
+    build:
+      context: ./python
+    working_dir: /workspace
+    volumes:
+      - .:/workspace
+  go:
+    build:
+      context: ./go
+    working_dir: /workspace
+    volumes:
+      - .:/workspace
