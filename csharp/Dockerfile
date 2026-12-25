@@ -7,5 +7,5 @@ RUN dotnet publish -c Release -o /app/publish --no-restore
 
 FROM mcr.microsoft.com/dotnet/runtime:11.0-preview
 WORKDIR /workspace
-COPY --from=build /app/publish .
+COPY --from=build /app/publish /app/publish
 ENTRYPOINT ["dotnet", "/app/publish/YearProgressBar.dll"]
