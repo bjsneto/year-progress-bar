@@ -66,3 +66,38 @@ jobs:
           done
           echo "Could not push ${LANGUAGE} README after retries" >&2
           exit 1
+
+  update-root-readme:
+    needs: update
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Update workflow timestamp
+        run: |
+          timestamp="$(date -u '+%a, %d %b %Y %H:%M:%S GMT')"
+          python - "$timestamp" <<'PY'
+          import pathlib
+          import sys
+
+          path = pathlib.Path("README.md")
+          text = path.read_text(encoding="utf-8")
+          start = "<!-- LAST_UPDATE:START -->"
+          end = "<!-- LAST_UPDATE:END -->"
+          block = f"{start}\nÚltimo update do workflow: {sys.argv[1]}.\n{end}"
+          start_index = text.index(start)
+          end_index = text.index(end, start_index) + len(end)
+          path.write_text(text[:start_index] + block + text[end_index:], encoding="utf-8")
+          PY
+      - name: Commit and push root README
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md
+          if git diff --cached --quiet; then
+            exit 0
+          fi
+          git commit -m "chore: update workflow timestamp"
+          git pull --rebase origin "${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
